@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMarketStore } from '../store/marketStore';
+import { API_BASE } from '../config/api';
 import { AlertCondition, Alert } from '../types/market';
 import { Bell, Check, Loader2, AlertCircle } from 'lucide-react';
 import { formatINR } from '../utils/formatters';
@@ -37,7 +38,7 @@ export const AlertForm: React.FC = () => {
 
     try {
       // Attempt backend POST /api/alerts
-      const res = await fetch('/api/alerts', {
+      const res = await fetch(`${API_BASE}/api/alerts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

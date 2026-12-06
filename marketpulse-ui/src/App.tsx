@@ -16,6 +16,7 @@ import { MobileNav } from './components/MobileNav';
 import { Sidebar } from './components/Sidebar';
 import { IntroLoader } from './components/IntroLoader';
 import { MagneticButton } from './components/MagneticButton';
+import { API_BASE } from './config/api';
 import {
   LayoutDashboard,
   TrendingUp,
@@ -64,7 +65,7 @@ export const App: React.FC = () => {
 
     const fetchLiveDashboard = async () => {
       try {
-        const res = await fetch('/api/dashboard');
+        const res = await fetch(`${API_BASE}/api/dashboard`);
         if (res.ok) {
           const data = await res.json();
           setDashboard(data);
@@ -87,7 +88,7 @@ export const App: React.FC = () => {
 
     // Setup SSE stream if supported
     try {
-      sse = new EventSource('/api/stream');
+      sse = new EventSource(`${API_BASE}/api/stream`);
       sse.onopen = () => setIsBackendConnected(true);
       sse.onmessage = (event) => {
         try {
@@ -224,9 +225,15 @@ export const App: React.FC = () => {
                       : 'bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.9)]'
                   }`}
                 />
-                <span className="text-slate-300 font-mono text-[11px] hidden sm:inline">
-                  {isBackendConnected ? 'Backend Live' : 'Simulated (Mock)'}
-                </span>
+                {isBackendConnected ? (
+                  <span className="text-slate-300 font-mono text-[11px] hidden sm:inline">
+                    Backend Live
+                  </span>
+                ) : (
+                  <span className="text-amber-300 font-mono text-[11px] font-semibold">
+                    Demo data
+                  </span>
+                )}
               </div>
 
               {/* Quick Search Ctrl+K Button */}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createChart, IChartApi, ISeriesApi } from 'lightweight-charts';
 import { generateMockHistory } from '../services/mockData';
+import { API_BASE } from '../config/api';
 import { useMarketStore } from '../store/marketStore';
 import { formatINR, formatPercent } from '../utils/formatters';
 import { TrendingUp, TrendingDown, Activity } from 'lucide-react';
@@ -72,7 +73,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ symbol = 'GC=F' }) => {
     const loadData = async () => {
       let rawPoints: any[] = [];
       try {
-        const res = await fetch(`/api/prices/${encodeURIComponent(symbol)}/history?range=${range.toLowerCase()}&interval=15m`);
+        const res = await fetch(`${API_BASE}/api/prices/${encodeURIComponent(symbol)}/history?range=${range.toLowerCase()}&interval=15m`);
         if (res.ok) {
           const apiPoints = await res.json();
           if (Array.isArray(apiPoints) && apiPoints.length > 0) {

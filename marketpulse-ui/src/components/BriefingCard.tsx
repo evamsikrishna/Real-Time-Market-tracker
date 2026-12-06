@@ -4,6 +4,7 @@ import { useMarketStore } from '../store/marketStore';
 import { SentimentGauge } from './SentimentGauge';
 import { MagneticButton } from './MagneticButton';
 import { Sparkles, RefreshCw, Newspaper } from 'lucide-react';
+import { API_BASE } from '../config/api';
 import { useToast } from './ToastStack';
 import { ShockwaveCard } from './ClickEffect';
 
@@ -18,7 +19,7 @@ export const BriefingCard: React.FC = () => {
     addToast('info', 'Synthesizing updated AI market briefing...');
 
     try {
-      const res = await fetch('/api/briefing/generate', { method: 'POST' });
+      const res = await fetch(`${API_BASE}/api/briefing/generate`, { method: 'POST' });
       const currentDashboard = useMarketStore.getState().dashboard;
       if (res.ok) {
         const fresh = await res.json();

@@ -4,6 +4,7 @@ import { useMarketStore } from '../store/marketStore';
 import { Alert } from '../types/market';
 import { formatINR } from '../utils/formatters';
 import { Trash2, AlertTriangle, CheckCircle, Zap } from 'lucide-react';
+import { API_BASE } from '../config/api';
 import { useToast } from './ToastStack';
 
 export const AlertList: React.FC = () => {
@@ -16,7 +17,7 @@ export const AlertList: React.FC = () => {
 
   const handleDelete = async (id: number, symbol: string) => {
     try {
-      await fetch(`/api/alerts/${id}`, { method: 'DELETE' });
+      await fetch(`${API_BASE}/api/alerts/${id}`, { method: 'DELETE' });
     } catch (e) {}
     removeAlert(id);
     addToast('info', `Alert for ${symbol} cancelled.`);
