@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPulse AI — Real-Time Market Tracker</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #07090e;
+            --surface: rgba(18, 24, 38, 0.7);
+            --surface-border: rgba(255, 255, 255, 0.08);
+            --surface-hover: rgba(26, 35, 56, 0.85);
+            --primary: #38bdf8;
+            --primary-glow: rgba(56, 189, 248, 0.25);
+            --gold: #fbbf24;
+            --gold-glow: rgba(251, 191, 36, 0.2);
+            --silver: #cbd5e1;
+            --green: #10b981;
+            --green-bg: rgba(16, 185, 129, 0.12);
+            --red: #f43f5e;
+            --red-bg: rgba(244, 63, 94, 0.12);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --card-radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 15%, rgba(251, 191, 36, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 50% 80%, rgba(99, 102, 241, 0.05) 0%, transparent 50%);
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Top Nav */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(16px);
+            background: rgba(7, 9, 14, 0.85);
+            border-bottom: 1px solid var(--surface-border);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-badge {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+        }
+
+        .logo-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .logo-title span {
+            color: var(--primary);
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--surface-border);
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 10px var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        /* Ticker Marquee */
+        .marquee-wrapper {
+            background: rgba(18, 24, 38, 0.4);
+            border-bottom: 1px solid var(--surface-border);
+            overflow: hidden;
+            white-space: nowrap;
+            display: flex;
+            padding: 10px 0;
+        }
+
+        .marquee-track {
+            display: inline-flex;
+            gap: 32px;
+            animation: scroll 35s linear infinite;
+        }
+
+        .marquee-wrapper:hover .marquee-track {
+            animation-play-state: paused;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .ticker-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .ticker-symbol {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-up {
+            background: var(--green-bg);
+            color: var(--green);
+        }
+
+        .badge-down {
+            background: var(--red-bg);
+            color: var(--red);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1380px;
+            margin: 0 auto;
+            padding: 28px 24px 60px;
+        }
+
+        /* Hero Grid */
+        .hero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .glass-card {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--surface-border);
+            border-radius: var(--card-radius);
+            padding: 22px;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .card-gold {
+            border-top: 2px solid var(--gold);
+        }
+
+        .card-silver {
+            border-top: 2px solid var(--silver);
+        }
+
+        .card-currency {
+            border-top: 2px solid var(--primary);
+        }
+
+        .card-index {
+            border-top: 2px solid #818cf8;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card-price {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .card-subtext {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        /* Section Layout */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            margin-top: 10px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .section-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Layout Columns */
+        .content-columns {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 1024px) {
+            .content-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Quotes Table */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: var(--card-radius);
+            border: 1px solid var(--surface-border);
+            background: var(--surface);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 14px 18px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        td {
+            padding: 16px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 14px;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .stock-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stock-name {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .stock-symbol {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Briefing Card */
+        .briefing-box {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: var(--card-radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .briefing-headline {
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.35;
+            margin-bottom: 14px;
+            color: #f1f5f9;
+        }
+
+        .briefing-section {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .briefing-sec-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-bottom: 6px;
+        }
+
+        .briefing-sec-text {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #cbd5e1;
+        }
+
+        /* Alert Panel */
+        .alert-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input, select {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #38bdf8, #2563eb);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            padding: 11px 18px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Active Alert Pill List */
+        .alert-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .alert-del-btn {
+            background: transparent;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            color: var(--red);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .alert-del-btn:hover {
+            background: var(--red-bg);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo-wrap">
+            <div class="logo-badge">M</div>
+            <div class="logo-title">MarketPulse <span>AI</span></div>
+        </div>
+        <div class="header-status">
+            <div class="status-pill">
+                <div class="pulse-dot"></div>
+                <span id="marketStatusText">NSE Market Closed</span>
+            </div>
+            <div class="status-pill mono" id="lastUpdatedClock">--:--:--</div>
+        </div>
+    </header>
+
+    <!-- Ticker Marquee -->
+    <div class="marquee-wrapper">
+        <div class="marquee-track" id="tickerTrack">
+            <div class="ticker-item">Loading live quotes...</div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="container">
+        
+        <!-- Hero Section -->
+        <div class="hero-grid" id="heroGrid">
+            <!-- Gold Card -->
+            <div class="glass-card card-gold">
+                <div class="card-header">
+                    <span class="card-title">Gold (24K Spot INR)</span>
+                    <span class="badge badge-up" id="goldBadge">+0.00%</span>
+                </div>
+                <div class="card-price mono" id="goldPrice">₹--</div>
+                <div class="card-subtext" id="goldUsd">Spot: $--/oz (per 10g)</div>
+            </div>
+
+            <!-- Silver Card -->
+            <div class="glass-card card-silver">
+                <div class="card-header">
+                    <span class="card-title">Silver (Spot INR)</span>
+                    <span class="badge badge-up" id="silverBadge">+0.00%</span>
+                </div>
+                <div class="card-price mono" id="silverPrice">₹--</div>
+                <div class="card-subtext" id="silverUsd">Spot: $--/oz (per 1kg)</div>
+            </div>
+
+            <!-- USD/INR -->
+            <div class="glass-card card-currency">
+                <div class="card-header">
+                    <span class="card-title">USD / INR</span>
+                    <span class="badge" id="usdInrBadge">0.00%</span>
+                </div>
+                <div class="card-price mono" id="usdInrPrice">₹--</div>
+                <div class="card-subtext">RBI Reference / FX Spot</div>
+            </div>
+
+            <!-- Nifty 50 -->
+            <div class="card-index glass-card">
+                <div class="card-header">
+                    <span class="card-title">NIFTY 50</span>
+                    <span class="badge" id="niftyBadge">0.00%</span>
+                </div>
+                <div class="card-price mono" id="niftyPrice">₹--</div>
+                <div class="card-subtext">NSE Benchmark Index</div>
+            </div>
+        </div>
+
+        <!-- Two Column Section -->
+        <div class="content-columns">
+            
+            <!-- Left: Bluechip Stocks Table -->
+            <div>
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">Tracked Blue-Chip Stocks</h2>
+                        <p class="section-subtitle">Real-time Yahoo Finance feed for leading NSE shares</p>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Asset</th>
+                                <th>Price</th>
+                                <th>24h Change</th>
+                                <th>Prev Close</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stocksTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align:center; padding: 24px; color: var(--text-muted);">
+                                    Connecting to MarketPulse backend...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right: Today's Briefing & Alerts -->
+            <div>
+                <!-- Daily Briefing -->
+                <div class="briefing-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span class="badge badge-up" id="sentimentBadge">MARKET SENTIMENT</span>
+                        <span style="font-size:11px; color:var(--text-muted);" id="briefingSource">Source: RULES</span>
+                    </div>
+                    <div class="briefing-headline" id="briefingHeadline">Gathering daily market intelligence...</div>
+                    <div id="briefingSections"></div>
+                </div>
+
+                <!-- Create Price Alert -->
+                <div class="glass-card">
+                    <h3 style="font-size: 16px; font-weight:700; margin-bottom:4px;">Set Price Alert</h3>
+                    <p style="font-size: 12px; color:var(--text-muted);">Get notified when asset triggers above or below target</p>
+                    
+                    <form class="alert-form" id="alertForm" onsubmit="handleCreateAlert(event)">
+                        <div class="input-group">
+                            <label>Asset Symbol</label>
+                            <select id="alertSymbol">
+                                <option value="GC=F">Gold (GC=F)</option>
+                                <option value="SI=F">Silver (SI=F)</option>
+                                <option value="USDINR=X">USD/INR (USDINR=X)</option>
+                                <option value="RELIANCE.NS">Reliance Industries (RELIANCE.NS)</option>
+                                <option value="TCS.NS">TCS (TCS.NS)</option>
+                                <option value="INFY.NS">Infosys (INFY.NS)</option>
+                                <option value="HDFCBANK.NS">HDFC Bank (HDFCBANK.NS)</option>
+                                <option value="ICICIBANK.NS">ICICI Bank (ICICIBANK.NS)</option>
+                                <option value="SBIN.NS">State Bank of India (SBIN.NS)</option>
+                                <option value="ITC.NS">ITC Limited (ITC.NS)</option>
+                            </select>
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                            <div class="input-group">
+                                <label>Condition</label>
+                                <select id="alertCondition">
+                                    <option value="ABOVE">Crosses ABOVE</option>
+                                    <option value="BELOW">Falls BELOW</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Target Price (₹)</label>
+                                <input type="number" step="0.01" id="alertTargetPrice" placeholder="e.g. 135000" required />
+                            </div>
+                        </div>
+                        <button type="submit" class="btn">Create Alert</button>
+                    </form>
+
+                    <div style="margin-top: 20px;">
+                        <h4 style="font-size: 13px; font-weight:700; margin-bottom:10px; color:var(--text-muted);">Active Alerts</h4>
+                        <div id="activeAlertsList">
+                            <p style="font-size:12px; color:var(--text-muted);">No active alerts set.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        const fmtINR = (val) => {
+            if (val == null || isNaN(val)) return '₹--';
+            return '₹' + Number(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+
+        const fmtPct = (val) => {
+            if (val == null || isNaN(val)) return '0.00%';
+            const n = Number(val);
+            return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+        };
+
+        async function fetchDashboard() {
+            try {
+                const res = await fetch('/api/dashboard');
+                if (!res.ok) return;
+                const data = await res.json();
+                renderDashboard(data);
+            } catch (err) {
+                console.error('Failed to fetch dashboard:', err);
+            }
+        }
+
+        async function fetchAlerts() {
+            try {
+                const res = await fetch('/api/alerts');
+                if (!res.ok) return;
+                const alerts = await res.json();
+                renderAlerts(alerts);
+            } catch (err) {
+                console.error('Failed to fetch alerts:', err);
+            }
+        }
+
+        function renderDashboard(data) {
+            document.getElementById('lastUpdatedClock').innerText = new Date().toLocaleTimeString();
+
+            // Market State
+            if (data.marketState) {
+                document.getElementById('marketStatusText').innerText = 'NSE ' + data.marketState;
+            }
+
+            // Metals in INR
+            if (data.metalsInr) {
+                document.getElementById('goldPrice').innerText = fmtINR(data.metalsInr.goldPer10gInr);
+                document.getElementById('silverPrice').innerText = fmtINR(data.metalsInr.silverPerKgInr);
+                document.getElementById('usdInrPrice').innerText = fmtINR(data.metalsInr.usdInr);
+            }
+
+            // Quotes
+            const quotes = data.quotes || [];
+            let tickerHtml = '';
+            let stocksHtml = '';
+
+            const goldQ = quotes.find(q => q.symbol === 'GC=F');
+            if (goldQ) {
+                const badge = document.getElementById('goldBadge');
+                badge.innerText = fmtPct(goldQ.changePercent);
+                badge.className = 'badge ' + (goldQ.changePercent >= 0 ? 'badge-up' : 'badge-down');
+                document.getElementById('goldUsd').innerText = `Spot: $${goldQ.price}/oz (per 10g)`;
+            }
+
+            const silverQ = quotes.find(q => q.symbol === 'SI=F');
+            if (silverQ) {
+                const badge = document.getElementById('silverBadge');
+                badge.innerText = fmtPct(silverQ.changePercent);
+                badge.className = 'badge ' + (silverQ.changePercent >= 0 ? 'badge-up' : 'badge-down');
+                document.getElementById('silverUsd').innerText = `Spot: $${silverQ.price}/oz (per 1kg)`;
+            }
+
+            const usdQ = quotes.find(q => q.symbol === 'USDINR=X');
+            if (usdQ) {
+                const badge = document.getElementById('usdInrBadge');
+                badge.innerText = fmtPct(usdQ.changePercent);
+                badge.className = 'badge ' + (usdQ.changePercent >= 0 ? 'badge-up' : 'badge-down');
+            }
+
+            const niftyQ = quotes.find(q => q.symbol === '^NSEI');
+            if (niftyQ) {
+                document.getElementById('niftyPrice').innerText = fmtINR(niftyQ.price);
+                const badge = document.getElementById('niftyBadge');
+                badge.innerText = fmtPct(niftyQ.changePercent);
+                badge.className = 'badge ' + (niftyQ.changePercent >= 0 ? 'badge-up' : 'badge-down');
+            }
+
+            // Marquee & Table
+            quotes.forEach(q => {
+                const isPositive = (q.changePercent || 0) >= 0;
+                tickerHtml += `
+                    <div class="ticker-item">
+                        <span class="ticker-symbol">${q.displayName || q.symbol}</span>
+                        <span class="mono">${q.currency === 'USD' ? '$' + q.price : fmtINR(q.price)}</span>
+                        <span class="badge ${isPositive ? 'badge-up' : 'badge-down'}">${fmtPct(q.changePercent)}</span>
+                    </div>
+                `;
+
+                if (q.assetType === 'STOCK' || q.symbol.endsWith('.NS')) {
+                    stocksHtml += `
+                        <tr>
+                            <td>
+                                <div class="stock-info">
+                                    <span class="stock-name">${q.displayName || q.symbol}</span>
+                                    <span class="stock-symbol">${q.symbol}</span>
+                                </div>
+                            </td>
+                            <td class="mono" style="font-weight:700;">${fmtINR(q.price)}</td>
+                            <td>
+                                <span class="badge ${isPositive ? 'badge-up' : 'badge-down'}">${fmtPct(q.changePercent)}</span>
+                            </td>
+                            <td class="mono" style="color:var(--text-muted);">${fmtINR(q.previousClose)}</td>
+                            <td>
+                                <span style="font-size:12px; color: ${q.stale ? 'var(--gold)' : 'var(--green)'};">
+                                    ● ${q.stale ? 'Stale' : (q.marketState || 'Live')}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+
+            // Duplicate for smooth seamless loop
+            document.getElementById('tickerTrack').innerHTML = tickerHtml + tickerHtml;
+            if (stocksHtml) {
+                document.getElementById('stocksTableBody').innerHTML = stocksHtml;
+            }
+
+            // Briefing
+            const b = data.todayBriefing || data.briefing;
+            if (b) {
+                document.getElementById('briefingHeadline').innerText = b.headline || 'Market Pulse Intelligence';
+                const sBadge = document.getElementById('sentimentBadge');
+                sBadge.innerText = (b.sentiment || 'NEUTRAL') + ' (' + (b.sentimentScore >= 0 ? '+' : '') + (b.sentimentScore || 0) + ')';
+                sBadge.className = 'badge ' + (b.sentimentScore > 0 ? 'badge-up' : (b.sentimentScore < 0 ? 'badge-down' : ''));
+                document.getElementById('briefingSource').innerText = 'Source: ' + (b.source || 'RULES');
+
+                let secHtml = '';
+                (b.sections || []).forEach(sec => {
+                    const text = sec.text ? sec.text.replace(/\n/g, '<br>') : '';
+                    secHtml += `
+                        <div class="briefing-section">
+                            <div class="briefing-sec-title">${sec.title || ''}</div>
+                            <div class="briefing-sec-text">${text}</div>
+                        </div>
+                    `;
+                });
+                document.getElementById('briefingSections').innerHTML = secHtml;
+            }
+
+            // Active alerts from dashboard
+            if (data.activeAlerts) {
+                renderAlerts(data.activeAlerts);
+            }
+        }
+
+        function renderAlerts(alerts) {
+            const list = document.getElementById('activeAlertsList');
+            if (!alerts || alerts.length === 0) {
+                list.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">No active alerts set.</p>';
+                return;
+            }
+
+            let html = '';
+            alerts.forEach(a => {
+                html += `
+                    <div class="alert-item">
+                        <div>
+                            <div style="font-weight:700; font-size:13px;">${a.symbol} ${a.condition} ${fmtINR(a.targetPrice)}</div>
+                            <div style="font-size:11px; color:var(--text-muted);">Distance: ${a.distancePercent != null ? a.distancePercent + '%' : '--'} (${a.status})</div>
+                        </div>
+                        <button class="alert-del-btn" onclick="deleteAlert(${a.id})">Cancel</button>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        async function handleCreateAlert(e) {
+            e.preventDefault();
+            const symbol = document.getElementById('alertSymbol').value;
+            const condition = document.getElementById('alertCondition').value;
+            const targetPrice = parseFloat(document.getElementById('alertTargetPrice').value);
+
+            try {
+                const res = await fetch('/api/alerts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symbol, condition, targetPrice })
+                });
+                if (res.ok) {
+                    document.getElementById('alertTargetPrice').value = '';
+                    fetchAlerts();
+                } else {
+                    alert('Failed to set alert');
+                }
+            } catch (err) {
+                alert('Error creating alert: ' + err.message);
+            }
+        }
+
+        async function deleteAlert(id) {
+            try {
+                const res = await fetch('/api/alerts/' + id, { method: 'DELETE' });
+                if (res.ok) fetchAlerts();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Initial Load & SSE Stream Setup
+        fetchDashboard();
+        setInterval(fetchDashboard, 15000);
+
+        try {
+            const sse = new EventSource('/api/stream');
+            sse.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data && data.quotes) {
+                        renderDashboard(data);
+                    }
+                } catch (e) {}
+            };
+        } catch (e) {
+            console.log('SSE fallback to polling');
+        }
+    </script>
+</body>
+</html>

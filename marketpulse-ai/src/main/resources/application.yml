@@ -1,0 +1,46 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: MarketPulse AI
+  datasource:
+    url: jdbc:h2:file:./data/marketpulse
+    username: sa
+    password: password
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+app:
+  tracker:
+    polling-interval: 30000
+    symbols:
+      gold: GC=F
+      silver: SI=F
+      usd-inr: USDINR=X
+      stocks:
+        - RELIANCE.NS
+        - TCS.NS
+        - INFY.NS
+        - HDFCBANK.NS
+        - ICICIBANK.NS
+        - TMPV.NS
+        - SBIN.NS
+        - ITC.NS
+      index: "^NSEI"
+  briefing:
+    cron: "0 0 8 * * *"
+    zone: "Asia/Kolkata"
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:placeholder}
+  pricing:
+    import-duty-percent: 0.0
+    gst-percent: 0.0
